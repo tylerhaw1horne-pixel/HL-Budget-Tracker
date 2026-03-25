@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Huey Luey's · Budget Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:       #F5F0E8;
+  --bg2:      #EDE7D9;
+  --bg3:      #E4DDD0;
+  --surface:  #FDFAF5;
+  --border:   #D9D0C0;
+  --border2:  #C5BAA8;
+  --text:     #2A2420;
+  --text2:    #5C5248;
+  --text3:    #9A8F82;
+  --green:    #2A6B3C;
+  --green-bg: #E8F2EC;
+  --amber:    #8A5A00;
+  --amber-bg: #FFF3DC;
+  --sand:     #7A6B52;
+  --sand-bg:  #F0EAE0;
+  --good: #2A6B3C; --good-bg: #E8F2EC;
+  --bad:  #8A3A20; --bad-bg:  #F5E8E3;
+  --warn: #8A5A00; --warn-bg: #FFF3DC;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+
+/* ── Layout ── */
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:210px;background:var(–text);color:#E8E0D4;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow-y:auto;padding:28px 28px 40px}
+
+/* ── Sidebar ── */
+.sb-brand{padding:24px 18px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.sb-taco{font-size:24px;display:block;margin-bottom:6px}
+.sb-name{font-family:‘Syne’,sans-serif;font-weight:800;font-size:13px;letter-spacing:.1em;color:#fff}
+.sb-sub{font-family:‘DM Mono’,monospace;font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.06em;margin-top:2px}
+.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+.nav-btn{width:100%;background:none;border:none;color:rgba(255,255,255,.45);font-family:‘DM Sans’,sans-serif;font-size:13px;padding:10px 12px;border-radius:7px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .15s,color .15s}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.8)}
+.nav-btn.active{background:#8A6A4A;color:#fff;font-weight:500}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.sb-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-family:‘DM Mono’,monospace;font-size:10px;color:rgba(255,255,255,.25);letter-spacing:.05em}
+
+/* ── Page sections ── */
+.page{display:none}.page.active{display:block}
+.page-header{margin-bottom:24px}
+.page-title{font-family:‘Syne’,sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em;color:var(–text)}
+.page-sub{font-family:‘DM Mono’,monospace;font-size:11px;color:var(–text3);margin-top:4px}
+
+/* ── Cards ── */
+.card{background:var(–surface);border:1px solid var(–border);border-radius:12px;padding:20px 22px;margin-bottom:18px}
+.card-title{font-family:‘Syne’,sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(–text3);margin-bottom:16px}
+
+/* ── KPI grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(–surface);border:1px solid var(–border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.kpi::before{content:’’;position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;background:var(–border)}
+.kpi.good::before{background:var(–green)}.kpi.bad::before{background:var(–bad)}.kpi.warn::before{background:var(–amber)}.kpi.sand::before{background:var(–sand)}
+.kpi-lbl{font-family:‘DM Mono’,monospace;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(–text3);margin-bottom:5px}
+.kpi-val{font-family:‘Syne’,sans-serif;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.kpi-note{font-family:‘DM Mono’,monospace;font-size:10px;margin-top:5px}
+.kpi.good .kpi-note{color:var(–green)}.kpi.bad .kpi-note{color:var(–bad)}.kpi.warn .kpi-note{color:var(–amber)}.kpi.sand .kpi-note{color:var(–sand)}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-family:‘DM Mono’,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(–text3);padding:8px 12px;border-bottom:1px solid var(–border);text-align:right;white-space:nowrap;background:var(–bg2)}
+th:first-child{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid var(–border);font-family:‘DM Mono’,monospace;font-size:12px;text-align:right}
+td:first-child{text-align:left;font-family:‘DM Sans’,sans-serif;font-size:13px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(–bg)}
+.tr-section td{background:var(–bg2);font-family:‘Syne’,sans-serif;font-weight:700;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(–text3);padding:7px 12px}
+.tr-total td{font-weight:600;background:var(–bg);border-top:1.5px solid var(–border2)}
+.c-good{color:var(–green)!important}.c-bad{color:var(–bad)!important}.c-warn{color:var(–amber)!important}.c-dim{color:var(–text3)!important}
+
+/* ── Badge ── */
+.badge{display:inline-flex;align-items:center;gap:3px;font-family:‘DM Mono’,monospace;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500}
+.badge.good{background:var(–good-bg);color:var(–good)}.badge.bad{background:var(–bad-bg);color:var(–bad)}.badge.warn{background:var(–warn-bg);color:var(–warn)}
+
+/* ── Progress bar ── */
+.bar-wrap{display:flex;align-items:center;gap:7px}
+.bar{flex:1;height:4px;background:var(–bg3);border-radius:4px;overflow:hidden;max-width:70px}
+.bar-fill{height:100%;border-radius:4px}
+.bar-fill.good{background:var(–green)}.bar-fill.bad{background:var(–bad)}.bar-fill.warn{background:var(–amber)}
+
+/* ── Insights ── */
+.insight{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:8px;margin-bottom:8px;font-size:13px}
+.insight.good{background:var(–good-bg);color:var(–good)}.insight.bad{background:var(–bad-bg);color:var(–bad)}.insight.warn{background:var(–warn-bg);color:var(–amber)}.insight.info{background:var(–sand-bg);color:var(–sand)}
+.insight-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.insight strong{display:block;font-weight:600;margin-bottom:2px}.insight small{font-size:11px;opacity:.8}
+
+/* ── Form ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+label{font-family:‘DM Mono’,monospace;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(–text3)}
+input,select{background:var(–surface);border:1.5px solid var(–border);border-radius:7px;padding:10px 12px;font-family:‘DM Mono’,monospace;font-size:13px;color:var(–text);width:100%;outline:none;transition:border-color .15s}
+input:focus,select:focus{border-color:var(–sand);box-shadow:0 0 0 3px var(–sand-bg)}
+.fsect{font-family:‘Syne’,sans-serif;font-weight:700;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(–text3);padding:14px 0 8px;border-top:1px solid var(–border);margin-top:4px;grid-column:1/-1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border-radius:8px;border:none;font-family:‘Syne’,sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;cursor:pointer;transition:all .15s}
+.btn-primary{background:#8A6A4A;color:#fff}.btn-primary:hover{background:#7A5A3A;transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1.5px solid var(–border);color:var(–text2)}.btn-ghost:hover{background:var(–bg)}
+.btn-row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+/* ── Two col ── */
+.two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+
+/* ── Mobile ── */
+.mob-bar{display:none;position:fixed;top:0;left:0;right:0;height:52px;background:var(–text);z-index:200;align-items:center;padding:0 16px;gap:12px}
+.mob-title{font-family:‘Syne’,sans-serif;font-weight:800;color:#fff;font-size:14px;letter-spacing:.06em}
+.ham{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:4px}
+.ham span{width:20px;height:2px;background:#fff;display:block;border-radius:2px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150}
+
+/* ── Target settings ── */
+.tgt-item{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(–bg);border:1px solid var(–border);border-radius:8px;margin-bottom:8px;gap:12px}
+.tgt-label{font-size:13px;color:var(–text2)}
+.tgt-hint{font-size:11px;font-family:‘DM Mono’,monospace;color:var(–text3)}
+.tgt-input{display:flex;align-items:center;gap:5px}
+.tgt-input input{width:68px;padding:7px 9px;text-align:right}
+.tgt-input span{font-family:‘DM Mono’,monospace;color:var(–text3);font-size:13px}
+
+/* ── Period pills ── */
+.pip{display:inline-block;background:var(–sand-bg);color:var(–sand);font-family:‘DM Mono’,monospace;font-size:10px;padding:2px 8px;border-radius:20px;margin-right:4px}
+
+@media(max-width:800px){
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:160;transform:translateX(-100%);transition:transform .2s}
+.sidebar.open{transform:translateX(0)}
+.mob-bar{display:flex}
+.main{padding:68px 14px 40px}
+.two-col{grid-template-columns:1fr}
+.form-grid{grid-template-columns:1fr}
+.kpi-grid{grid-template-columns:repeat(2,1fr)}
+.overlay{display:block}
+.overlay.hidden{display:none}
+}
+</style>
+
+</head>
+<body>
+<div class="shell">
+
+<!-- Sidebar -->
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <span class="sb-taco">🌮</span>
+    <div class="sb-name">HUEY LUEY'S</div>
+    <div class="sb-sub">ACWORTH · TRACKER 2026</div>
+  </div>
+  <nav class="sb-nav">
+    <button class="nav-btn active" onclick="show('dashboard',this)"><span class="nav-icon">◈</span> Dashboard</button>
+    <button class="nav-btn" onclick="show('biweekly',this)"><span class="nav-icon">◫</span> Bi-Weekly</button>
+    <button class="nav-btn" onclick="show('entry',this)"><span class="nav-icon">＋</span> New Entry</button>
+    <button class="nav-btn" onclick="show('targets',this)"><span class="nav-icon">⊙</span> Targets</button>
+  </nav>
+  <div class="sb-foot">INTERNAL USE ONLY</div>
+</aside>
+
+<!-- Mobile bar -->
+
+<div class="mob-bar">
+  <button class="ham" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+  <span class="mob-title">🌮 HUEY TRACKER</span>
+</div>
+<div class="overlay hidden" id="overlay" onclick="closeMenu()"></div>
+
+<!-- Main -->
+
+<main class="main">
+
+<!-- ══ DASHBOARD ════════════════════════════════════════════════════ -->
+
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub" id="dash-sub">YTD · loading…</div>
+  </div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Profitability Scorecard</div>
+      <div class="tbl-wrap"><table id="score-table"><thead><tr><th>Metric</th><th>Target</th><th>YTD %</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Key Insights</div>
+        <div id="insights"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BI-WEEKLY ═════════════════════════════════════════════════════ -->
+
+<div class="page" id="page-biweekly">
+  <div class="page-header">
+    <div class="page-title">Bi-Weekly Tracker</div>
+    <div class="page-sub">Green = at/under budget · Tan = over budget</div>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="tbl-wrap"><table id="bw-table"></table></div>
+  </div>
+</div>
+
+<!-- ══ NEW ENTRY ═════════════════════════════════════════════════════ -->
+
+<div class="page" id="page-entry">
+  <div class="page-header">
+    <div class="page-title">New Entry</div>
+    <div class="page-sub">Enter actuals from your bi-weekly P&amp;L</div>
+  </div>
+  <div class="two-col" style="align-items:start">
+    <div>
+      <div class="card">
+        <div class="card-title">Period Info</div>
+        <div class="form-grid">
+          <div class="fg"><label>Period Label</label><input id="e_label" type="text" placeholder="e.g. Mar 24 – Apr 7, 2026"/></div>
+          <div class="fg"><label>Short Code</label><input id="e_short" type="text" placeholder="P5"/></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Income</div>
+        <div class="form-grid">
+          <div class="fg"><label>Total Sales *</label><input id="e_sales" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Food Sales</label><input id="e_food_sales" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Alcohol Sales</label><input id="e_alco_sales" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Discounts (negative)</label><input id="e_discounts" type="number" placeholder="-0.00"/></div>
+          <div class="fg"><label>Comps</label><input id="e_comps" type="number" placeholder="0.00"/></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cost of Goods Sold</div>
+        <div class="form-grid">
+          <div class="fg"><label>Food COGS</label><input id="e_food_cogs" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Alcohol COGS</label><input id="e_alco_cogs" type="number" placeholder="0.00"/></div>
+          <div class="fg full"><label>Total COGS *</label><input id="e_total_cogs" type="number" placeholder="0.00"/></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Labor &amp; Expenses</div>
+        <div class="form-grid">
+          <div class="fg"><label>Total Labor *</label><input id="e_labor" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Controllable Cost</label><input id="e_controllable" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Occupancy Cost</label><input id="e_occupancy" type="number" placeholder="0.00"/></div>
+          <div class="fg"><label>Net Income *</label><input id="e_net_income" type="number" placeholder="0.00"/></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="savePeriod()">+ Save Period</button>
+        <button class="btn btn-ghost" onclick="show('biweekly',document.querySelectorAll('.nav-btn')[1])">Cancel</button>
+      </div>
+    </div>
+    <!-- Preview -->
+    <div style="position:sticky;top:24px">
+      <div class="card">
+        <div class="card-title">Live Preview</div>
+        <div id="entry-preview" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Saved Periods</div>
+        <div id="period-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TARGETS ═══════════════════════════════════════════════════════ -->
+
+<div class="page" id="page-targets">
+  <div class="page-header">
+    <div class="page-title">Budget Targets</div>
+    <div class="page-sub">All values are % of total sales</div>
+  </div>
+  <div class="card" style="max-width:560px">
+    <div class="card-title">Profitability Targets</div>
+    <div id="targets-form"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveTargets()">Save Targets</button>
+      <button class="btn btn-ghost" onclick="resetTargets()">Reset to Defaults</button>
+    </div>
+  </div>
+  <div class="card" style="max-width:560px">
+    <div class="card-title">About</div>
+    <p style="font-size:13px;color:var(--text2);line-height:1.7">Data saves automatically in this browser.<br>To use on a different device, bookmark this file or save it to iCloud Drive and open it in Safari.</p>
+  </div>
+</div>
+
+</main>
+</div><!-- end shell -->
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════════════════════
+const DEFAULT_TARGETS = {
+  discounts:    {label:'Discounts',        pct:3,   higher:false},
+  comps:        {label:'Comps',            pct:1,   higher:false},
+  food_cogs:    {label:'Food COGS',        pct:29,  higher:false},
+  alco_cogs:    {label:'Alcohol COGS',     pct:22,  higher:false},
+  total_cogs:   {label:'Total COGS',       pct:27,  higher:false},
+  prime_cost:   {label:'Prime Cost',       pct:56,  higher:false},
+  controllable: {label:'Controllable Cost',pct:12,  higher:false},
+  occupancy:    {label:'Occupancy Cost',   pct:7,   higher:false},
+  net_income:   {label:'Net Income',       pct:20,  higher:true },
+};
+
+const DEFAULT_PERIODS = [
+  {id:1,label:'Jan 27 – Feb 10',short:'P1',status:'actual',sales:100754.69,food_sales:87627.62,alco_sales:18888.06,discounts:-5760.99,comps:0,food_cogs:20877.14,alco_cogs:3306.41,total_cogs:24183.55,labor:27139.47,controllable:10810.61,occupancy:10303.84,net_income:28542.78},
+  {id:2,label:'Feb 10 – Feb 24',short:'P2',status:'actual',sales:112701.17,food_sales:92985.27,alco_sales:24434.50,discounts:-4718.60,comps:0,food_cogs:17739.55,alco_cogs:5326.26,total_cogs:23065.81,labor:29347.34,controllable:8279.40,occupancy:9653.84,net_income:39057.76},
+  {id:3,label:'Feb 24 – Mar 10',short:'P3',status:'actual',sales:117217.28,food_sales:98910.67,alco_sales:24202.11,discounts:-5895.50,comps:0,food_cogs:24481.93,alco_cogs:5060.26,total_cogs:29542.19,labor:33307.74,controllable:23743.80,occupancy:9653.84,net_income:20825.33},
+  {id:4,label:'Mar 10 – Mar 24',short:'P4',status:'actual',sales:123417.31,food_sales:103190.56,alco_sales:26024.62,discounts:-5797.87,comps:0,food_cogs:6400.25,alco_cogs:4830.19,total_cogs:11230.44,labor:32827.76,controllable:8166.45,occupancy:14825.02,net_income:56637.22},
+];
+
+const ANNUAL_BASE = 3084432.13;
+
+// ── State ────────────────────────────────────────────────────────────────────
+function loadState(){
+  try{
+    return {
+      periods: JSON.parse(localStorage.getItem('hl_periods')) || DEFAULT_PERIODS,
+      targets: JSON.parse(localStorage.getItem('hl_targets')) || DEFAULT_TARGETS,
+    };
+  }catch{return{periods:DEFAULT_PERIODS,targets:DEFAULT_TARGETS}}
+}
+function saveState(){localStorage.setItem('hl_periods',JSON.stringify(state.periods));localStorage.setItem('hl_targets',JSON.stringify(state.targets))}
+let state = loadState();
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const fm = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:0}).format(n);
+const fp = n => (n*100).toFixed(1)+'%';
+const ytd= k => state.periods.filter(p=>p.status==='actual').reduce((s,p)=>s+(p[k]||0),0);
+
+function status(val,target,higher){
+  if(higher) return val>=target?'good':val>=target*.93?'warn':'bad';
+  return val<=target?'good':val<=target*1.07?'warn':'bad';
+}
+function stLabel(st){return st==='good'?'✓ On Track':st==='warn'?'~ Near Limit':'✗ Over'}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const actual = state.periods.filter(p=>p.status==='actual');
+  const n = actual.length;
+  const ys  = ytd('sales');
+  const ycg = ytd('total_cogs');
+  const yfg = ytd('food_cogs');
+  const yag = ytd('alco_cogs');
+  const ylb = ytd('labor');
+  const ypr = ycg+ylb;
+  const yct = ytd('controllable');
+  const yoc = ytd('occupancy');
+  const ydi = ytd('discounts');
+  const yni = ytd('net_income');
+
+  const T = state.targets;
+
+  $('dash-sub').textContent = `YTD · ${n} of 26 bi-weekly periods · as of Mar 24, 2026`;
+
+  // KPIs
+  const kpis = [
+    {label:'Total Sales YTD', val:fm(ys),           note:`${n} periods completed`, cls:'sand'},
+    {label:'Net Income',      val:fp(yni/ys),        note:`Target ≥ ${T.net_income.pct}%`,  cls:status(yni/ys*100,T.net_income.pct,true)},
+    {label:'Total COGS',      val:fp(ycg/ys),        note:`Target ≤ ${T.total_cogs.pct}%`,  cls:status(ycg/ys*100,T.total_cogs.pct,false)},
+    {label:'Prime Cost',      val:fp(ypr/ys),        note:`Target ≤ ${T.prime_cost.pct}%`,  cls:status(ypr/ys*100,T.prime_cost.pct,false)},
+    {label:'Discounts',       val:fp(Math.abs(ydi)/ys), note:`Target ≤ ${T.discounts.pct}%`, cls:status(Math.abs(ydi)/ys*100,T.discounts.pct,false)},
+    {label:'Controllable',    val:fp(yct/ys),        note:`Target ≤ ${T.controllable.pct}%`, cls:status(yct/ys*100,T.controllable.pct,false)},
+  ];
+  $('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="kpi-lbl">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-note">${k.note}</div>
+    </div>`).join('');
+
+  // Scorecard
+  const rows = [
+    {key:'discounts',  val:Math.abs(ydi)/ys*100, higher:false},
+    {key:'food_cogs',  val:yfg/ys*100,           higher:false},
+    {key:'alco_cogs',  val:yag/ys*100,           higher:false},
+    {key:'total_cogs', val:ycg/ys*100,           higher:false},
+    {key:'prime_cost', val:ypr/ys*100,           higher:false},
+    {key:'controllable',val:yct/ys*100,          higher:false},
+    {key:'occupancy',  val:yoc/ys*100,           higher:false},
+    {key:'net_income', val:yni/ys*100,           higher:true },
+  ];
+  const tbody = $('score-table').querySelector('tbody');
+  tbody.innerHTML = rows.map(r=>{
+    const T2 = state.targets[r.key];
+    if(!T2) return '';
+    const st = status(r.val, T2.pct, r.higher);
+    const barW = Math.min(100, r.val / (T2.pct * 1.5) * 100);
+    return `<tr>
+      <td>${T2.label}</td>
+      <td class="c-dim">${T2.pct}%</td>
+      <td><div class="bar-wrap"><span class="c-${st}">${r.val.toFixed(1)}%</span><div class="bar"><div class="bar-fill ${st}" style="width:${barW}%"></div></div></div></td>
+      <td><span class="badge ${st}">${stLabel(st)}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Insights
+  const rem = ANNUAL_BASE - ys;
+  const perLeft = 26 - n;
+  const avgNeed = perLeft > 0 ? rem/perLeft : 0;
+  const disc_pct = Math.abs(ydi)/ys*100;
+  const ins = [
+    {cls: yni/ys>=.20?'good':'bad',     icon:yni/ys>=.20?'✅':'⚠',  title:`Net Profit ${fp(yni/ys)} YTD`, detail: yni/ys>=.20 ? `Exceeds 20% target — outstanding` : 'Below 20% target'},
+    {cls: ycg/ys<=.27?'good':'bad',     icon:'◈', title:`Total COGS ${fp(ycg/ys)} YTD`, detail: ycg/ys<=.27?'Well under 27% budget':'Over 27% — check food & alcohol costs'},
+    {cls: disc_pct<=3?'good':'bad',     icon:disc_pct<=3?'✅':'⚠', title:`Discounts ${fp(Math.abs(ydi)/ys)} YTD`, detail: disc_pct>3?'Over 3% — review discount authorization':'Within 3% target'},
+    {cls:'warn', icon:'⚠',  title:'Feb 24–Mar 10 Controllable High', detail:'Was $23,744 (20.3%) — included $5,750 equipment repair'},
+    {cls:'warn', icon:'⊙',  title:'Mar 10–24 Food COGS only 5.2%',   detail:'Unusually low — verify no missing invoices'},
+    {cls:'info', icon:'◫',  title:`${fm(avgNeed)} avg needed per period`, detail:`${perLeft} periods left · ${fm(rem)} remaining to hit annual`},
+  ];
+  $('insights').innerHTML = ins.map(i=>`
+    <div class="insight ${i.cls}">
+      <span class="insight-icon">${i.icon}</span>
+      <div><strong>${i.title}</strong><small>${i.detail}</small></div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BI-WEEKLY TABLE
+// ══════════════════════════════════════════════════════════════════════════════
+function renderBiWeekly(){
+  const actual = state.periods.filter(p=>p.status==='actual');
+  const ROWS = [
+    {type:'section', label:'INCOME'},
+    {key:'sales',       label:'Total Sales',             targetKey:null,          higher:true,  isTotal:true},
+    {key:'food_sales',  label:'  Food Sales',            targetKey:null,          higher:true},
+    {key:'alco_sales',  label:'  Alcohol Sales',         targetKey:null,          higher:true},
+    {key:'discounts',   label:'  Discounts',             targetKey:'discounts',   higher:false, abs:true},
+    {type:'section', label:'COST OF GOODS SOLD'},
+    {key:'food_cogs',   label:'  Food COGS',             targetKey:'food_cogs',   higher:false},
+    {key:'alco_cogs',   label:'  Alcohol COGS',          targetKey:'alco_cogs',   higher:false},
+    {key:'total_cogs',  label:'Total COGS',              targetKey:'total_cogs',  higher:false, isTotal:true},
+    {type:'section', label:'LABOR & PRIME COST'},
+    {key:'labor',       label:'  Total Labor',           targetKey:null,          higher:false},
+    {key:'_prime',      label:'Prime Cost (COGS+Labor)', targetKey:'prime_cost',  higher:false, isTotal:true},
+    {type:'section', label:'OPERATING EXPENSES'},
+    {key:'controllable',label:'  Controllable Cost',     targetKey:'controllable',higher:false},
+    {key:'occupancy',   label:'  Occupancy Cost',        targetKey:'occupancy',   higher:false},
+    {type:'section', label:'BOTTOM LINE'},
+    {key:'net_income',  label:'Net Income',              targetKey:'net_income',  higher:true,  isTotal:true},
+  ];
+
+  function gv(p,k){
+    if(k==='_prime') return (p.total_cogs||0)+(p.labor||0);
+    return p[k]||0;
+  }
+  const ys = actual.reduce((s,p)=>s+(p.sales||0),0);
+
+  // Build header
+  let hdr1 = `<tr><th>Line Item</th><th>Budget %</th>`;
+  actual.forEach(p=>{ hdr1 += `<th colspan="2">${p.label}</th>`; });
+  hdr1 += `<th colspan="2">YTD</th><th>Annual Budget</th></tr>`;
+  let hdr2 = `<tr><th></th><th></th>`;
+  actual.forEach(p=>{ hdr2 += `<th>$</th><th>%</th>`; });
+  hdr2 += `<th>$</th><th>%</th><th></th></tr>`;
+
+  let body = '';
+  ROWS.forEach(row=>{
+    if(row.type==='section'){
+      const span = 3 + actual.length*2 + 1;
+      body += `<tr class="tr-section"><td colspan="${span}">${row.label}</td></tr>`;
+      return;
+    }
+    const T = row.targetKey ? state.targets[row.targetKey] : null;
+    const ytdVal = actual.reduce((s,p)=>s+gv(p,row.key),0);
+    const ytdPct = ys ? (row.abs?Math.abs(ytdVal):ytdVal)/ys*100 : 0;
+    const ytdSt  = T ? status(Math.abs(ytdPct), T.pct, row.higher) : null;
+    const annB   = T ? fm(ANNUAL_BASE * T.pct/100) : '—';
+
+    let tds = `<td>${T ? T.pct+'%' : '—'}</td>`;
+    actual.forEach(p=>{
+      const val = gv(p,row.key);
+      const pct2 = p.sales ? (row.abs?Math.abs(val):val)/p.sales*100 : 0;
+      const st = T ? status(Math.abs(pct2), T.pct, row.higher) : null;
+      tds += `<td class="${st?'c-'+st:''}">${fm(Math.abs(val))}</td><td class="${st?'c-'+st:'c-dim'}">${Math.abs(pct2).toFixed(1)}%</td>`;
+    });
+    tds += `<td class="${ytdSt?'c-'+ytdSt:''}" style="font-weight:600">${fm(Math.abs(ytdVal))}</td>`;
+    tds += `<td class="${ytdSt?'c-'+ytdSt:'c-dim'}" style="font-weight:600">${Math.abs(ytdPct).toFixed(1)}%</td>`;
+    tds += `<td class="c-dim">${annB}</td>`;
+    body += `<tr class="${row.isTotal?'tr-total':''}""><td>${row.label}</td>${tds}</tr>`;
+  });
+
+  $('bw-table').innerHTML = `<thead>${hdr1}${hdr2}</thead><tbody>${body}</tbody>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ENTRY FORM
+// ══════════════════════════════════════════════════════════════════════════════
+function updatePreview(){
+  const s = parseFloat($('e_sales').value)||0;
+  const c = parseFloat($('e_total_cogs').value)||0;
+  const l = parseFloat($('e_labor').value)||0;
+  const n = parseFloat($('e_net_income').value)||0;
+  const items = [
+    {label:'Net Income %', val: s?n/s*100:null, target:state.targets.net_income.pct, higher:true},
+    {label:'COGS %',       val: s?c/s*100:null, target:state.targets.total_cogs.pct, higher:false},
+    {label:'Prime Cost %', val: s?(c+l)/s*100:null, target:state.targets.prime_cost.pct, higher:false},
+  ];
+  $('entry-preview').innerHTML = items.map(it=>{
+    const v = it.val===null ? '—' : it.val.toFixed(1)+'%';
+    const st = (it.val!==null&&s) ? status(it.val, it.target, it.higher) : 'dim';
+    return `<div>
+      <div style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:3px">${it.label}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-family:'DM Mono',monospace;font-weight:600;font-size:18px;color:${st==='good'?'var(--green)':st==='bad'?'var(--bad)':st==='warn'?'var(--amber)':'var(--text3)'}">${v}</span>
+        <span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">tgt ${it.higher?'≥':'≤'}${it.target}%</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  $('period-list').innerHTML = state.periods.filter(p=>p.status==='actual').map(p=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <span class="pip">${p.short}</span>
+      <span style="color:var(--text3)">${p.label}</span>
+    </div>`).join('');
+}
+
+function savePeriod(){
+  const label = $('e_label').value.trim();
+  const short = $('e_short').value.trim();
+  if(!label || !$('e_sales').value){alert('Period label and Total Sales are required.');return;}
+  const nextId = state.periods.length ? Math.max(...state.periods.map(p=>p.id))+1 : 1;
+  const keys = ['sales','food_sales','alco_sales','discounts','comps','food_cogs','alco_cogs','total_cogs','labor','controllable','occupancy','net_income'];
+  const p = {id:nextId, label, short: short||`P${nextId}`, status:'actual'};
+  keys.forEach(k=>{ p[k] = parseFloat($(`e_${k}`).value)||0; });
+  state.periods.push(p);
+  saveState();
+  alert(`✓ Saved: ${label}`);
+  ['label','short','sales','food_sales','alco_sales','discounts','comps','food_cogs','alco_cogs','total_cogs','labor','controllable','occupancy','net_income'].forEach(k=>{
+    const el = $(`e_${k}`); if(el) el.value='';
+  });
+  updatePreview();
+  renderDashboard();
+  renderBiWeekly();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TARGETS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderTargetsForm(){
+  $('targets-form').innerHTML = Object.entries(state.targets).map(([k,t])=>`
+    <div class="tgt-item">
+      <div>
+        <div class="tgt-label">${t.label}</div>
+        <div class="tgt-hint">${t.higher?'At least':'No more than'}</div>
+      </div>
+      <div class="tgt-input">
+        <input id="tgt_${k}" type="number" step="0.1" min="0" max="100" value="${t.pct}"/>
+        <span>%</span>
+      </div>
+    </div>`).join('');
+}
+
+function saveTargets(){
+  Object.keys(state.targets).forEach(k=>{
+    const el = $(`tgt_${k}`);
+    if(el) state.targets[k].pct = parseFloat(el.value)||state.targets[k].pct;
+  });
+  saveState();
+  renderDashboard();
+  renderBiWeekly();
+  alert('✓ Targets saved');
+}
+
+function resetTargets(){
+  state.targets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
+  saveState();
+  renderTargetsForm();
+  renderDashboard();
+  renderBiWeekly();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════════════════════════════
+function show(page, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  $('page-'+page).classList.add('active');
+  if(btn) btn.classList.add('active');
+  closeMenu();
+  if(page==='entry') updatePreview();
+  if(page==='targets') renderTargetsForm();
+}
+
+function toggleMenu(){
+  $('sidebar').classList.toggle('open');
+  $('overlay').classList.toggle('hidden');
+}
+function closeMenu(){
+  $('sidebar').classList.remove('open');
+  $('overlay').classList.add('hidden');
+}
+
+// Wire up live preview inputs
+['sales','food_sales','alco_sales','discounts','comps','food_cogs','alco_cogs','total_cogs','labor','controllable','occupancy','net_income'].forEach(k=>{
+  const el = $(`e_${k}`); if(el) el.addEventListener('input',updatePreview);
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderDashboard();
+renderBiWeekly();
+</script>
+
+</body>
+</html>
